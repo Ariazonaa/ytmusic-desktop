@@ -22,6 +22,8 @@ mod now_playing;
 mod offline;
 mod plugins;
 mod portable;
+#[cfg(any(windows, test))]
+mod region;
 mod settings;
 mod shortcuts;
 mod sleep;

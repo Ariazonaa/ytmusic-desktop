@@ -4,6 +4,15 @@ What changed for someone using the app, newest first. The version is
 maintained in `package.json`; `npm version <new>` updates the Rust side and
 this file needs a new heading.
 
+## 0.12.2
+
+- Windows: "not available in your region" over a VPN, second case. Over some
+  VPN servers (seen with Mullvad in Germany) YouTube turns away the server's
+  IPv6 address and accepts its IPv4 address. When that page shows, the app now
+  starts again by itself, once, and reaches YouTube Music over IPv4; from then
+  on it uses IPv4 from the start. A file `ipv4` in the settings folder
+  remembers this; deleting it brings IPv6 back.
+
 ## 0.12.1
 
 - Windows: YouTube Music no longer says "not available in your region" over

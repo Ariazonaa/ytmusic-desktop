@@ -47,6 +47,15 @@ pub(crate) fn browser_args(app: &AppHandle) -> &'static str {
         if !app.state::<SettingsStore>().get().hardware_acceleration {
             args.push_str(" --disable-gpu");
         }
+        // Over IPv4 where YouTube Music turns the IPv6 address away, see `region`.
+        #[cfg(windows)]
+        if let Some(ipv4) = crate::portable::config_dir(app)
+            .ok()
+            .and_then(|dir| crate::region::browser_argument(&dir))
+        {
+            args.push(' ');
+            args.push_str(&ipv4);
+        }
         args
     })
 }
@@ -176,6 +185,8 @@ pub fn create_main_window(app: &AppHandle, hidden: bool, link: Option<Url>) -> t
     crate::offline::watch(&window, YTM_URL, move || {
         language_app.state::<SettingsStore>().get().language
     });
+    #[cfg(windows)]
+    crate::region::watch(&window, browser_args(app).contains("--host-resolver-rules"));
     // A plugin's frame must not leave its document. On Windows this also
     // opens the page (in development through `dev_inject`).
     crate::frames::watch(&window, url);
