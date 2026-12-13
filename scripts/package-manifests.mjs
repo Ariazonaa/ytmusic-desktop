@@ -15,6 +15,7 @@ import { join } from "node:path";
 
 const REPOSITORY = "https://github.com/Ariazonaa/ytmusic-desktop";
 const DESCRIPTION = "YouTube Music as a desktop app, with an equalizer, lyrics, themes, a tray icon, global shortcuts and plugins";
+const DISCLAIMER = "Unofficial third-party app, not affiliated with, endorsed by or supported by YouTube or Google";
 
 const tag = process.argv[2];
 if (!/^v\d+\.\d+\.\d+(-[\w.]+)?$/.test(tag ?? "")) throw new Error("usage: node scripts/package-manifests.mjs v1.2.3");
@@ -97,7 +98,14 @@ PackageName: YouTube Music Desktop
 PackageUrl: ${REPOSITORY}
 License: MIT
 LicenseUrl: ${REPOSITORY}/blob/main/LICENSE
-ShortDescription: ${DESCRIPTION}.
+PrivacyUrl: ${REPOSITORY}/blob/main/PRIVACY.md
+ShortDescription: Unofficial desktop app for YouTube Music, not affiliated with YouTube or Google.
+Description: |-
+  ${DISCLAIMER}.
+
+  ${DESCRIPTION}. It shows Google's own website; YouTube and YouTube Music are trademarks of Google LLC.
+
+  All plugins are off until you switch them on. They include an optional ad blocker; blocking ads is against YouTube's terms of service.
 Tags:
   - youtube-music
   - music

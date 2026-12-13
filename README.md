@@ -6,6 +6,10 @@
 </p>
 
 <p align="center">
+  <strong>Unofficial third-party app. Not affiliated with, endorsed by or supported by YouTube or Google.</strong>
+</p>
+
+<p align="center">
   <a href="https://github.com/Ariazonaa/ytmusic-desktop/actions/workflows/ci.yml"><img src="https://github.com/Ariazonaa/ytmusic-desktop/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-informational.svg" alt="Windows and Linux">
@@ -58,7 +62,7 @@ app adds what a website cannot do:
   instead of bringing its own.
 - **Private:** no statistics, no account, no server of its own; the one thing
   it asks for is whether there is a newer version, and that can be switched off.
-  [What leaves your computer](#privacy) is written down.
+  [What leaves your computer](PRIVACY.md) is written down.
 
 Everything is a plugin and off until you switch it on. The app is in English
 and German.
@@ -332,69 +336,18 @@ another for the speakers.
 
 ## Privacy
 
-What leaves your computer because of this app, as opposed to because of
-YouTube Music itself.
-
-**The app.** It sends no statistics and no crash reports, and it has no
-server. Its one request without being asked is the look for updates: at each start it
-fetches a small file from this project's releases on `github.com`, which
-names the newest version. The request carries nothing about you or the app;
-GitHub sees your IP address, as every server does. "Look for updates at
-start" in the settings window switches it off. An update itself is downloaded
-from there too, only when you click to install it, and only installed if it
-carries this project's signature. "Load the list" under "Find plugins"
-fetches the plugin list from `raw.githubusercontent.com`, only when you
-click it; installing a plugin from it downloads its zip from the address
-listed there, often `github.com`. The window is a browser showing
+The app sends no statistics and no crash reports, and it has no server. Its
+one request without being asked is the look for updates at each start, which
+the settings window can switch off. The window is a browser showing
 `music.youtube.com`, so Google sees what it would see in any browser, with
-your Google account if you sign in. The browser engine is Microsoft's WebView2,
-which is part of Windows.
+your Google account if you sign in.
 
-**Built-in plugins.** Only two contact anyone besides Google, and only while
-they are switched on:
+Of the built-in plugins only `sponsorblock` and `lyrics` contact anyone
+besides Google, and only while they are switched on. What the app remembers
+stays on your computer; uninstalling leaves it there until you delete it.
 
-| Plugin | Contacts | Sends | When |
-| --- | --- | --- | --- |
-| `sponsorblock` | `sponsor.ajay.app` | the first four characters of a hash of the video id, not the id itself | once for every track |
-| `lyrics` | `lrclib.net` | title and artist of the playing song | once for every track |
-| `lyrics` | `api.lyrics.ovh` | title and first artist | only if LRCLIB has no lyrics |
-| `lyrics` | `api.mymemory.translated.net` | the lyrics and the language to translate them into | only if "Translate into" is set, once per track |
-
-`discord` hands title, artist, album, the cover's address and the track's
-link to the Discord app on your computer, which shows them in your profile to
-anyone who can see it there.
-
-These requests carry no cookies and no referrer. The servers see your IP
-address, as every server does. `themes` loads the cover of the playing song a
-second time from Google's image servers when it is set to take its colors from
-the cover. All other built-in plugins work on your computer only.
-
-The page can ask the app for the name of the device sound goes to, such as
-"Headphones (WH-1000XM4)"; the equalizer uses it to remember a preset per
-device. Like everything the app offers to its plugins, this is within reach of
-YouTube Music's own scripts too. Nothing in the app sends it anywhere.
-
-**Plugins from others.** Such a plugin can only reach the hosts its manifest
-lists, which the settings window shows, and only to fetch JSON and images. To
-those it can send whatever its permissions let it read, with `music.read`
-what you listen to. It cannot read cookies, your Google account or anything
-else on the page.
-
-**What is kept on your computer**, under
-`%APPDATA%\io.github.ariazonaa.ytmusic-desktop` unless noted:
-
-- `settings.json`: the settings, including those of the plugins, such as
-  saved equalizer presets, the names of your output devices if the equalizer
-  remembers a preset for each, lyrics timing corrections by video id and the
-  time SponsorBlock skipped.
-- `log.txt`: errors. A line can name a plugin or a web address that failed.
-- `themes` and `equalizer`: the files you saved to share.
-- `plugins`: the plugins from others you installed.
-- The browser profile, in `%LOCALAPPDATA%\io.github.ariazonaa.ytmusic-desktop`:
-  what a browser keeps for a site, including your sign-in to Google, and the
-  track and position to resume from.
-
-Uninstalling the app leaves these folders; delete them to remove everything.
+What is sent where, what is kept and for how long, and how to delete it:
+[PRIVACY.md](PRIVACY.md).
 
 ## More to read
 
