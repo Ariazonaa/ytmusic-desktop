@@ -42,5 +42,12 @@ Texts the app shows exist in English and German; a test fails when a German
 one is missing. If you don't speak German, leave the English text in the
 German table and say so in the pull request.
 
+## Using AI
+
+AI-assisted contributions are welcome. The rules, including what to say in the pull
+request, are in [AI_POLICY.md](AI_POLICY.md).
+
+## License
+
 By contributing you agree that your work is published under the
 [MIT license](LICENSE).

@@ -365,10 +365,11 @@ window's log usually says what went wrong.
 ## How it is made
 
 Large parts of the code, the tests and the documentation were written with
-an AI assistant (Claude, by Anthropic), directed and reviewed by the
+an AI assistant, directed and reviewed by the
 maintainer. Every change goes through the tests and the checks in CI, and
 features are tried in the running app before a release. If you find
-something that looks wrong, an issue is welcome all the same.
+something that looks wrong, an issue is welcome all the same. The rules for
+contributing with AI are in [AI_POLICY.md](AI_POLICY.md).
 
 ## License and trademarks
 
