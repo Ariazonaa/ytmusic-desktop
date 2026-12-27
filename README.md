@@ -6,11 +6,16 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Ariazonaa/ytmusic-desktop/releases/latest"><strong>Download for Windows and Linux</strong></a>
+</p>
+
+<p align="center">
   <strong>Unofficial third-party app. Not affiliated with, endorsed by or supported by YouTube or Google.</strong>
 </p>
 
 <p align="center">
   <a href="https://github.com/Ariazonaa/ytmusic-desktop/actions/workflows/ci.yml"><img src="https://github.com/Ariazonaa/ytmusic-desktop/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/Ariazonaa/ytmusic-desktop/releases/latest"><img src="https://img.shields.io/github/v/release/Ariazonaa/ytmusic-desktop" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-informational.svg" alt="Windows and Linux">
 </p>
@@ -18,27 +23,6 @@
 <p align="center">
   <img src="docs/images/tour.gif" alt="The app playing a music video with the spectrum behind the player bar: synced lyrics in a side panel, then two themes, the equalizer with raised bass, and the cover panel" width="860">
 </p>
-
-## Small, because it is not Electron
-
-The app uses WebView2, the browser engine Windows already has, instead of
-bringing its own copy of Chromium. Compared with
-[Pear](https://github.com/pear-devs/pear-desktop), the best-known desktop app
-for YouTube Music:
-
-| | ytmusic-desktop 0.6.4 | Pear 3.12.0 |
-| --- | --- | --- |
-| Download | **3.8 MB** installer, 5.2 MB zip | 108 MB (the web installer fetches it), 274 MB full installer |
-| On disk | **16 MB** | 396 MB |
-| Memory, idle | **367 MB** private, 616 MB working set | 551 MB private, 845 MB working set |
-| Memory, playing | **497 MB** private, 780 MB working set | 604 MB private, 877 MB working set |
-| Window closed while playing | keeps playing in the tray, working set down to about 200 MB | quits (no tray unless switched on) |
-
-Both measured in the same Windows Sandbox (8 GB), signed out, with default
-settings, while the same music video played muted; memory counts every
-process of the app, WebView2's and Electron's included, averaged over 30
-seconds. The tray value is from an ordinary Windows 11 PC. How it was
-measured: [docs/development.md](docs/development.md#compared-with-pear).
 
 ## What it is
 
@@ -57,7 +41,7 @@ app adds what a website cannot do:
   do; you can [write your own](docs/plugins.md).
 - **A real desktop app:** tray icon, global shortcuts, media keys, start with
   Windows, and it picks up the track where you stopped.
-- **Light:** the installer is under 4 MB. The app is built with
+- **Light:** the installer is about 4 MB. The app is built with
   [Tauri](https://tauri.app) and uses the browser engine Windows already has,
   instead of bringing its own.
 - **Private:** no statistics, no account, no server of its own; the one thing
@@ -66,15 +50,6 @@ app adds what a website cannot do:
 
 Everything is a plugin and off until you switch it on. The app is in English
 and German.
-
-## Pictures
-
-| | |
-| --- | --- |
-| ![The equalizer panel with ten sliders and the frequency response](docs/images/equalizer.png) | ![The themes panel with ready-made themes](docs/images/themes.png) |
-| **Equalizer** with presets, your own curves and [headphone corrections](#headphone-corrections). Here the colors follow the cover. | **Themes:** color schemes, accent colors, frosted glass. A look can be saved and [shared](#sharing-themes-and-presets). |
-| ![The track info panel with codec, bitrate and loudness](docs/images/track-info.png) | ![The settings window with the list of plugins](docs/images/settings-plugins.png) |
-| **Track info:** codec, bitrate, loudness and connection speed of what is playing. | **Settings window:** every plugin with a switch; its settings and permissions unfold on a click. |
 
 ## Install
 
@@ -131,6 +106,39 @@ DRM would not play, and the memory saving in the tray is Windows only.
 works and what does not.
 
 macOS is not supported yet.
+
+## Pictures
+
+| | |
+| --- | --- |
+| ![The equalizer panel with ten sliders and the frequency response](docs/images/equalizer.png) | ![The themes panel with ready-made themes](docs/images/themes.png) |
+| **Equalizer** with presets, your own curves and [headphone corrections](#headphone-corrections). Here the colors follow the cover. | **Themes:** color schemes, accent colors, frosted glass. A look can be saved and [shared](#sharing-themes-and-presets). |
+| ![The track info panel with codec, bitrate and loudness](docs/images/track-info.png) | ![The settings window with the list of plugins](docs/images/settings-plugins.png) |
+| **Track info:** codec, bitrate, loudness and connection speed of what is playing. | **Settings window:** every plugin with a switch; its settings and permissions unfold on a click. |
+
+## Small, because it is not Electron
+
+The app uses WebView2, the browser engine Windows already has, instead of
+bringing its own copy of Chromium. Compared with
+[Pear](https://github.com/pear-devs/pear-desktop), the best-known desktop app
+for YouTube Music:
+
+| | ytmusic-desktop | Pear |
+| --- | --- | --- |
+| Download | **4.2 MB** installer, 5.8 MB zip | 133 MB (the web installer fetches it), 238 MB full installer |
+| On disk | **16 MB** | 396 MB |
+| Memory, idle | **367 MB** private, 616 MB working set | 551 MB private, 845 MB working set |
+| Memory, playing | **497 MB** private, 780 MB working set | 604 MB private, 877 MB working set |
+| Window closed while playing | keeps playing in the tray, working set down to about 200 MB | quits (no tray unless switched on) |
+
+The download sizes are those of ytmusic-desktop 0.12.2 and Pear 3.12.1
+(December 2026). The other values were measured in October 2026 with
+ytmusic-desktop 0.6.4 and Pear 3.12.0, both in the same Windows Sandbox
+(8 GB), signed out, with default settings, while the same music video played
+muted. Memory counts every process of the app, WebView2's and Electron's
+included, averaged over 30 seconds. The tray value is from an ordinary
+Windows 11 PC. How it was measured:
+[docs/development.md](docs/development.md#compared-with-pear).
 
 ## First steps
 
