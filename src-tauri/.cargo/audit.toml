@@ -8,4 +8,9 @@ ignore = [
   # new key each time; measuring it takes someone on the same machine. Drop this
   # once authenticator moves to a p256 on crypto-bigint 0.7.
   "RUSTSEC-2026-0387",
+  # zbus: a message with an unknown header field stops the connection. Fixed in
+  # 5.19.1 too, which Cargo.lock has (its changelog names this advisory), but the
+  # advisory lists only 6.9.0 and later. Drop this once it lists 5.19.1, and keep
+  # zbus 5 at 5.19.1 or later until then.
+  "RUSTSEC-2026-0724",
 ]
