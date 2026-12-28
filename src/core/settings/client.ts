@@ -167,6 +167,8 @@ export function statsRecord(heard: {
   title: string;
   artist: string;
   seconds: number;
+  /** Whether it counts as played with this report. */
+  play: boolean;
   day: string;
 }): Promise<void> {
   return invoke("stats_record", { heard });

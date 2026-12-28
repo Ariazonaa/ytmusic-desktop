@@ -83,6 +83,14 @@ pub fn attach(app: &AppHandle, window: &WebviewWindow) {
     let _ = (app, window);
 }
 
+/// Puts buttons and jump list into the language the setting asks for.
+pub fn set_language(app: &AppHandle, language: &str) {
+    #[cfg(windows)]
+    native::set_language(app, language);
+    #[cfg(not(windows))]
+    let _ = (app, language);
+}
+
 /// What plays, as the page reports it: for the play / pause button and the progress.
 pub fn set_playback(app: &AppHandle, paused: bool, position: f64, duration: Option<f64>) {
     #[cfg(windows)]
@@ -213,17 +221,32 @@ mod native {
             }
         }
 
+        fn update_buttons(&self, list: &ITaskbarList3) {
+            // SAFETY: COM call on the main thread with buttons it copies.
+            if let Err(err) = unsafe { list.ThumbBarUpdateButtons(self.hwnd, &self.buttons()) } {
+                log_error!("cannot update the taskbar buttons: {err}");
+            }
+        }
+
+        /// Returns whether the language is another one than before.
+        fn set_german(&mut self, german: bool) -> bool {
+            if self.german == german {
+                return false;
+            }
+            self.german = german;
+            if let Some(list) = &self.list {
+                self.update_buttons(list);
+            }
+            true
+        }
+
         fn show(&mut self, paused: bool, position: f64, duration: Option<f64>) {
-            let Some(list) = &self.list else {
+            let Some(list) = self.list.clone() else {
                 return;
             };
             if paused != self.paused {
                 self.paused = paused;
-                let buttons = self.buttons();
-                // SAFETY: COM call on the main thread with buttons it copies.
-                if let Err(err) = unsafe { list.ThumbBarUpdateButtons(self.hwnd, &buttons) } {
-                    log_error!("cannot update the taskbar buttons: {err}");
-                }
+                self.update_buttons(&list);
             }
             // SAFETY: COM calls on the main thread.
             let result = unsafe {
@@ -324,6 +347,22 @@ mod native {
         });
         if let Err(err) = result {
             log_error!("cannot set up the taskbar: {err}");
+        }
+    }
+
+    pub fn set_language(app: &AppHandle, language: &str) {
+        let german = crate::tray::wants_german(language, sys_locale::get_locale().as_deref());
+        let result = app.run_on_main_thread(move || {
+            let changed =
+                BAR.with_borrow_mut(|bar| bar.as_mut().is_some_and(|bar| bar.set_german(german)));
+            if changed {
+                if let Err(err) = jump_list(german) {
+                    log_error!("cannot fill the jump list: {err}");
+                }
+            }
+        });
+        if let Err(err) = result {
+            log_error!("cannot update the taskbar: {err}");
         }
     }
 

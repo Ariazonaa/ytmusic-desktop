@@ -102,14 +102,16 @@ export function asCsv(tracks: readonly PlaylistTrack[]): string {
   return rows.map((row) => row.map(csvField).join(",")).join("\r\n") + "\r\n";
 }
 
-const normalized = (text: string): string =>
-  text
+function normalized(text: string): string {
+  const plain = text
     .toLowerCase()
     .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/\s*[([].*?[)\]]\s*/g, " ")
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim();
+    .replace(/[̀-ͯ]/g, "");
+  const words = (part: string): string => part.replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  // Of a title all in brackets, such as "(Intro)", the brackets are what tells
+  // it apart, and of one like "???" the characters themselves.
+  return words(plain.replace(/\s*[([].*?[)\]]\s*/g, " ")) || words(plain) || plain.trim();
+}
 
 /**
  * Tracks that are in the list more than once: the same video, or the same

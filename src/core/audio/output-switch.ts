@@ -3,7 +3,7 @@
 // instead. Devices are named the way Windows names them; the page lists them
 // with a suffix such as " (Bluetooth)". The page sees the devices only while
 // it has the microphone permission, which the app grants while a device is
-// chosen. The page cannot open the microphone itself: see `blockMicrophone`.
+// chosen. The page cannot open the microphone itself: see `no-microphone.js`.
 
 /** What `enumerateDevices` lists, as far as it is needed here. */
 export interface DeviceInfo {
@@ -82,22 +82,5 @@ export class OutputSwitch {
 
   private fail(error: unknown): void {
     this.log.error("[ytm-desktop] cannot send the sound to its device", error);
-  }
-}
-
-/**
- * Keeps the page from opening the microphone, also while it has the
- * permission for the sake of the device list. YouTube Music needs neither.
- */
-export function blockMicrophone(win: Window = window): void {
-  const refuse = (): Promise<never> => Promise.reject(new DOMException("The microphone is not available", "NotAllowedError"));
-  const devices = win.navigator.mediaDevices as MediaDevices | undefined;
-  if (devices) {
-    for (const target of [devices, Object.getPrototypeOf(devices) as object]) {
-      Object.defineProperty(target, "getUserMedia", { value: refuse, configurable: false, writable: false });
-    }
-  }
-  for (const legacy of ["getUserMedia", "webkitGetUserMedia"]) {
-    if (legacy in win.navigator) Object.defineProperty(win.navigator, legacy, { value: refuse, configurable: false });
   }
 }

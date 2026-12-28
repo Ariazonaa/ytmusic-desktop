@@ -142,6 +142,7 @@ fn commit(
     })?;
     autostart::sync(app, settings.startup);
     tray::set_language(app, &settings.language);
+    crate::taskbar::set_language(app, &settings.language);
     window::apply_settings(app, &settings);
     window::apply_window_settings(app, &settings);
     tray::set_always_on_top(app, settings.always_on_top);
@@ -365,9 +366,16 @@ pub async fn now_playing_update(
     let cover_url = cover_url.filter(|url| crate::cover::is_cover_url(url));
     if state.update(&dir, &text, track, cover_url.clone())? {
         if let Some(url) = cover_url {
-            let bytes = crate::download::fetch(&url, crate::cover::MAX_COVER_BYTES).await?;
-            if crate::cover::image_extension(&bytes).is_some() {
-                state.set_cover(&dir, &url, bytes)?;
+            match crate::download::fetch(&url, crate::cover::MAX_COVER_BYTES).await {
+                Ok(bytes) if crate::cover::image_extension(&bytes).is_some() => {
+                    state.set_cover(&dir, &url, bytes)?;
+                }
+                // Better none than the last track's.
+                Ok(_) => state.no_cover(&dir, &url),
+                Err(err) => {
+                    state.no_cover(&dir, &url);
+                    return Err(err);
+                }
             }
         }
     }
@@ -629,9 +637,11 @@ pub fn remove_plugin(
     let dir = plugins::dir(&app).ok_or("no config directory")?;
     crate::install::remove(&dir, &name)?;
     // Its settings stay, in case it is installed again.
-    let mut settings = store.get();
-    settings.plugins.retain(|plugin| plugin != &name);
-    apply(&app, &store, settings.clone())?;
+    let settings = commit(&app, &store, |current| {
+        let mut next = current.clone();
+        next.plugins.retain(|plugin| plugin != &name);
+        Ok(next)
+    })?;
     window::reload_plugins(&app);
     Ok(settings)
 }

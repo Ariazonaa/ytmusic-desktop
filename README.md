@@ -259,8 +259,8 @@ and [how to add it to the list](docs/plugins.md#the-plugin-list).
   `--output=default`. On Linux this uses `pactl`, which PulseAudio and
   PipeWire have. On Windows the page can only see the devices with the
   microphone permission, so YouTube Music has it while a device other than
-  the default is chosen; the app keeps the page from opening the
-  microphone all the same.
+  the default is chosen; the app keeps the page and every frame in it from
+  opening the microphone all the same.
 - **Mini player:** a small window above other programs with the cover, the
   track, its progress and Previous, Play / Pause and Next; from the tray menu
   or with `ytmusic-desktop --mini-player`. Drag it anywhere.

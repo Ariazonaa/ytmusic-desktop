@@ -124,6 +124,15 @@ impl NowPlaying {
         Ok(())
     }
 
+    /// The cover at `url` cannot be had: takes the last track's file away,
+    /// unless another track came meanwhile.
+    pub fn no_cover(&self, dir: &Path, url: &str) {
+        let shared = self.shared.lock().unwrap_or_else(|err| err.into_inner());
+        if shared.cover_url.as_deref() == Some(url) {
+            let _ = fs::remove_file(dir.join("cover.jpg"));
+        }
+    }
+
     /// Serves the page on `port`, or stops serving with `None`.
     pub fn serve(&self, port: Option<u16>) -> Result<(), String> {
         let mut server = self.server.lock().unwrap_or_else(|err| err.into_inner());
@@ -363,6 +372,25 @@ mod tests {
         now.set_cover(dir.path(), url.as_deref().unwrap(), vec![1])
             .unwrap();
         assert!(!dir.path().join("cover.jpg").exists());
+    }
+
+    #[test]
+    fn a_cover_that_cannot_be_had_leaves_no_old_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let now = NowPlaying::default();
+        let (old, new) = ("https://i.ytimg.com/old", "https://i.ytimg.com/new");
+        let cover = dir.path().join("cover.jpg");
+        now.update(dir.path(), "x", track("Old"), Some(old.into()))
+            .unwrap();
+        now.set_cover(dir.path(), old, vec![0xFF, 0xD8, 0xFF])
+            .unwrap();
+        now.update(dir.path(), "y", track("New"), Some(new.into()))
+            .unwrap();
+        // An answer for the track before does not count.
+        now.no_cover(dir.path(), old);
+        assert!(cover.exists());
+        now.no_cover(dir.path(), new);
+        assert!(!cover.exists());
     }
 
     #[test]

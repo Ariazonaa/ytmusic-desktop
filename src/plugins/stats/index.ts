@@ -95,6 +95,7 @@ function render(summary: StatsSummary): void {
       return;
     }
     clearing = false;
+    listening.restart();
     statsClear().then(refresh, (error: unknown) => console.warn("[stats] could not delete", error));
   });
   panel.body.replaceChildren(root);
@@ -102,7 +103,7 @@ function render(summary: StatsSummary): void {
 
 async function refresh(): Promise<void> {
   // What plays now counts as well.
-  record(listening.finish(new Date()));
+  record(listening.report(new Date()));
   try {
     render(await statsSummary(DAYS));
   } catch (error) {
@@ -115,7 +116,7 @@ function trackOf(song: Song | null): { videoId: string; title: string; artist: s
   return song && videoId ? { videoId, title: song.title, artist: song.artist } : null;
 }
 
-const onLeave = (): void => record(listening.finish(new Date()));
+const onLeave = (): void => record(listening.report(new Date()));
 
 const stats: Plugin = {
   manifest: parseManifest(manifest),

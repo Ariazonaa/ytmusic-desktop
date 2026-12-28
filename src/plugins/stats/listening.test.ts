@@ -11,8 +11,36 @@ describe("Listening", () => {
     expect(listening.start(sugar, day)).toBeNull();
     for (let i = 0; i < 40; i++) listening.tick(true);
     listening.tick(false);
-    expect(listening.start(other, day)).toEqual({ ...sugar, seconds: 40, day: "2026-10-17" });
-    expect(listening.finish(day)).toBeNull();
+    expect(listening.start(other, day)).toEqual({ ...sugar, seconds: 40, play: true, day: "2026-10-17" });
+    expect(listening.report(day)).toBeNull();
+  });
+
+  it("counts one play however often it is asked in between", () => {
+    const listening = new Listening();
+    listening.start(sugar, day);
+    const reports = [25, 25, 40].map((seconds) => {
+      for (let i = 0; i < seconds; i++) listening.tick(true);
+      return listening.report(day);
+    });
+    expect(reports.map((heard) => [heard?.seconds, heard?.play])).toEqual([
+      [25, false],
+      [25, true],
+      [40, false],
+    ]);
+    // The same track once more is another play.
+    listening.start(sugar, day);
+    for (let i = 0; i < 30; i++) listening.tick(true);
+    expect(listening.start(null, day)?.play).toBe(true);
+  });
+
+  it("counts from zero after the statistics were deleted", () => {
+    const listening = new Listening();
+    listening.start(sugar, day);
+    for (let i = 0; i < 40; i++) listening.tick(true);
+    listening.restart();
+    expect(listening.report(day)).toBeNull();
+    for (let i = 0; i < 30; i++) listening.tick(true);
+    expect(listening.report(day)).toMatchObject({ seconds: 30, play: true });
   });
 
   it("counts nothing without a track", () => {

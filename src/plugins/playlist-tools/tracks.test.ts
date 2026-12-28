@@ -86,4 +86,9 @@ describe("doubles", () => {
     ];
     expect(doubles(tracks).map((group) => group.positions)).toEqual([[1, 3, 4]]);
   });
+
+  it("tells titles apart that are all brackets or symbols", () => {
+    const tracks = ["(Intro)", "[Outro]", "???", "!!!", "(Intro)"].map((title, index) => track(`video-${index}`, title, "Artist"));
+    expect(doubles(tracks).map((group) => group.positions)).toEqual([[1, 5]]);
+  });
 });

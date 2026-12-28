@@ -94,7 +94,9 @@ fn read(path: &Path) -> Option<Theme> {
 /// the same name is replaced.
 pub fn save(dir: &Path, name: &str, settings: BTreeMap<String, Value>) -> Result<String, String> {
     let name = clean_name(name).ok_or("enter a name")?;
-    let file = slug(&name).ok_or("the name needs at least one letter or digit")?;
+    if !name.chars().any(char::is_alphanumeric) {
+        return Err("the name needs at least one letter or digit".into());
+    }
     if settings.len() > MAX_SETTINGS {
         return Err("too many settings".into());
     }
@@ -116,6 +118,7 @@ pub fn save(dir: &Path, name: &str, settings: BTreeMap<String, Value>) -> Result
         return Err("too large to save".into());
     }
     fs::create_dir_all(dir).map_err(|err| err.to_string())?;
+    let file = file_for(dir, &theme.name);
     let path = dir.join(format!("{file}.json"));
     // The page can ask for this: without a limit it could fill the disk.
     if !path.exists() && count_files(dir) >= MAX_THEMES {
@@ -123,6 +126,30 @@ pub fn save(dir: &Path, name: &str, settings: BTreeMap<String, Value>) -> Result
     }
     fs::write(path, text).map_err(|err| err.to_string())?;
     Ok(file)
+}
+
+/// The file for a theme called `name`: the one that holds that name already,
+/// else a new one. File names are simpler than names, so "Rock" and "Rock!"
+/// get a number apart.
+fn file_for(dir: &Path, name: &str) -> String {
+    // A name without Latin letters or digits leaves nothing for the file.
+    let base = slug(name).unwrap_or_else(|| "unnamed".to_owned());
+    let mut free = None;
+    for number in 1..=MAX_THEMES + 1 {
+        let file = if number == 1 {
+            base.clone()
+        } else {
+            format!("{base}-{number}")
+        };
+        let path = dir.join(format!("{file}.json"));
+        if !path.exists() {
+            free.get_or_insert(file);
+        } else if read(&path).is_some_and(|theme| theme.name.to_lowercase() == name.to_lowercase())
+        {
+            return file;
+        }
+    }
+    free.unwrap_or(base)
 }
 
 /// How many files to share there are in `dir`.
@@ -198,6 +225,26 @@ mod tests {
         let themes = list(dir.path());
         assert_eq!(themes.len(), 1);
         assert_eq!(themes[0].settings["blur"], 2);
+    }
+
+    #[test]
+    fn similar_names_do_not_replace_each_other() {
+        let dir = tempfile::tempdir().unwrap();
+        for (blur, name) in ["Rock", "Rock!", "Ä1", "Ö1", "夜", "雨"].iter().enumerate() {
+            save(dir.path(), name, settings(&[("blur", blur.into())])).unwrap();
+        }
+        assert_eq!(list(dir.path()).len(), 6);
+        // Each name still finds its own file, also behind a gap.
+        assert_eq!(
+            save(dir.path(), "雨", BTreeMap::new()).unwrap(),
+            "unnamed-2"
+        );
+        fs::remove_file(dir.path().join("rock.json")).unwrap();
+        assert_eq!(
+            save(dir.path(), "rock!", BTreeMap::new()).unwrap(),
+            "rock-2"
+        );
+        assert_eq!(list(dir.path()).len(), 5);
     }
 
     #[test]

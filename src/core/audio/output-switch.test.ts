@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { OutputSwitch, blockMicrophone, deviceIdFor, labelMatches, type DeviceInfo } from "./output-switch";
+import { OutputSwitch, deviceIdFor, labelMatches, type DeviceInfo } from "./output-switch";
 
 const DEVICES: DeviceInfo[] = [
   { kind: "audiooutput", label: "Standard - Kopfhörer (MOMENTUM 4) (Bluetooth)", deviceId: "default" },
@@ -84,19 +84,5 @@ describe("OutputSwitch", () => {
     changed();
     await Promise.resolve();
     expect(devices.enumerateDevices).toHaveBeenCalledTimes(2);
-  });
-});
-
-describe("blockMicrophone", () => {
-  it("refuses the microphone to the page", async () => {
-    const real = vi.fn(() => Promise.resolve({}));
-    const devices = Object.create({ getUserMedia: real }) as MediaDevices;
-    const navigator = { mediaDevices: devices, webkitGetUserMedia: real };
-    blockMicrophone({ navigator } as unknown as Window);
-    await expect(devices.getUserMedia({ audio: true })).rejects.toMatchObject({ name: "NotAllowedError" });
-    expect(real).not.toHaveBeenCalled();
-    expect(() => {
-      (devices as unknown as { getUserMedia: unknown }).getUserMedia = real;
-    }).toThrow();
   });
 });

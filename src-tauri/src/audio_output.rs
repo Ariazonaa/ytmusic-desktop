@@ -10,8 +10,8 @@
 //! On Windows the app lists the devices itself, and the page sends its sound
 //! to the chosen one (`audio/output-switch.ts`). The page sees the devices
 //! only with the microphone permission, which it gets from the app while a
-//! device is chosen and loses again with the default; it cannot open the
-//! microphone all the same. Other systems have no choice.
+//! device is chosen and loses again with the default; `no-microphone.js` keeps
+//! it and its frames from opening the microphone all the same. Other systems have no choice.
 
 // The sound server's side is for Linux only.
 #![cfg_attr(not(target_os = "linux"), allow(dead_code))]
@@ -325,6 +325,11 @@ pub fn prepare(window: &tauri::WebviewWindow, chosen: &str) {
     let _ = (window, chosen);
 }
 
+/// Held while the permission is asked for or taken back: a check of the
+/// chosen device and what follows from it stay together.
+#[cfg(windows)]
+static PERMISSION: Mutex<()> = Mutex::new(());
+
 /// The device setting changed: the sound goes there now, or back to the
 /// system's default.
 pub fn chosen_changed(app: &AppHandle, name: &str) {
@@ -337,17 +342,27 @@ pub fn chosen_changed(app: &AppHandle, name: &str) {
     #[cfg(windows)]
     if let Some(window) = app.get_webview_window(crate::window::MAIN_WINDOW_LABEL) {
         let name = name.to_owned();
+        let app = app.clone();
         if !name.is_empty() {
+            let _one_at_a_time = PERMISSION.lock().unwrap_or_else(|err| err.into_inner());
             windows_side::set_permission(&window, true);
         }
         std::thread::spawn(move || {
             // The permission is in place a moment after it is asked for.
             std::thread::sleep(std::time::Duration::from_millis(300));
+            if chosen(&app) != name {
+                // Another choice came meanwhile and tells the page itself.
+                return;
+            }
             windows_side::tell_page(&window, &name);
             if name.is_empty() {
                 // The page has gone back to the default by then.
                 std::thread::sleep(std::time::Duration::from_secs(3));
-                windows_side::set_permission(&window, false);
+                // Unless a device was chosen again: it needs the permission.
+                let _one_at_a_time = PERMISSION.lock().unwrap_or_else(|err| err.into_inner());
+                if chosen(&app).is_empty() {
+                    windows_side::set_permission(&window, false);
+                }
             }
         });
     }

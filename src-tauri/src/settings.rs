@@ -199,7 +199,7 @@ pub(crate) fn is_valid_name(name: &str) -> bool {
 
 /// Reads the file, trying again for a moment if it is there but cannot be
 /// read: a virus scanner or a backup may hold it just as the app starts.
-fn read_patiently(path: &Path) -> io::Result<String> {
+pub(crate) fn read_patiently(path: &Path) -> io::Result<String> {
     const TRIES: u32 = 4;
     let mut tries = 0;
     loop {

@@ -31,8 +31,10 @@ const positive = (value: unknown): number | null => {
  * starting over, and its duration already describes the next track some
  * seconds before the end. The player reports both per track.
  */
-export function readPlaybackState(doc: Document = document): PlaybackState | null {
-  const video = doc.querySelector("video");
+export function readPlaybackState(
+  doc: Document = document,
+  video: HTMLVideoElement | null = doc.querySelector("video"),
+): PlaybackState | null {
   if (!video) return null;
   const player = findPlayer(doc);
   const position = player?.getCurrentTime?.();

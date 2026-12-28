@@ -2,16 +2,16 @@
 //! each track and artist was heard, and the listening time of each day. The
 //! page reports what was heard; nothing leaves the computer.
 
+use crate::settings::read_patiently;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use tauri::{AppHandle, Runtime};
 
 const FILE: &str = "stats.json";
-/// Heard this long, a track counts as played.
-pub const PLAY_SECONDS: u32 = 30;
 const MAX_TRACKS: usize = 5000;
 const MAX_ARTISTS: usize = 2000;
 const MAX_DAYS: usize = 400;
@@ -64,8 +64,10 @@ pub struct Heard {
     pub video_id: String,
     pub title: String,
     pub artist: String,
-    /// Seconds heard of the track this time. From `PLAY_SECONDS` on, it counts as a play.
+    /// Seconds heard of the track since the last report.
     pub seconds: u32,
+    /// Whether it counts as played with this report: once each time it plays.
+    pub play: bool,
     /// The local day, `YYYY-MM-DD`.
     pub day: String,
 }
@@ -106,7 +108,7 @@ impl Stats {
             return Err("not a day".into());
         }
         let seconds = u64::from(heard.seconds.min(MAX_REPORT_SECONDS));
-        let plays = u32::from(heard.seconds >= PLAY_SECONDS);
+        let plays = u32::from(heard.play);
         let track = self.tracks.entry(heard.video_id.clone()).or_default();
         track.title = text(&heard.title);
         track.artist = text(&heard.artist);
@@ -192,11 +194,21 @@ pub fn path<R: Runtime>(app: &AppHandle<R>) -> Option<PathBuf> {
     Some(crate::portable::config_dir(app).ok()?.join(FILE))
 }
 
+/// Loads the statistics. A file that cannot be read is moved to
+/// `stats.json.bak`: the next save would otherwise write over it.
 pub fn load(path: &Path) -> Stats {
-    fs::read(path)
-        .ok()
-        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-        .unwrap_or_default()
+    let parsed = match read_patiently(path) {
+        Err(err) if err.kind() == io::ErrorKind::NotFound => return Stats::default(),
+        Err(err) => Err(err.to_string()),
+        Ok(text) => serde_json::from_str(&text).map_err(|err| err.to_string()),
+    };
+    parsed.unwrap_or_else(|err| {
+        log_error!("stats: cannot use {}: {err}", path.display());
+        if let Err(err) = fs::rename(path, path.with_extension("json.bak")) {
+            log_error!("stats: cannot back up the file: {err}");
+        }
+        Stats::default()
+    })
 }
 
 pub fn save(path: &Path, stats: &Stats) -> Result<(), String> {
@@ -234,6 +246,7 @@ mod tests {
             title: format!("Title {id}"),
             artist: artist.into(),
             seconds,
+            play: seconds >= 30,
             day: day.into(),
         }
     }
@@ -312,5 +325,26 @@ mod tests {
         assert_eq!(load(&file).tracks.len(), 1);
         fs::write(&file, "{ broken").unwrap();
         assert_eq!(load(&file), Stats::default());
+        // The broken file is kept aside, and a missing one is nothing to keep.
+        let backup = dir.path().join("stats.json.bak");
+        assert_eq!(fs::read_to_string(&backup).unwrap(), "{ broken");
+        assert_eq!(load(&file), Stats::default());
+        assert_eq!(fs::read_to_string(&backup).unwrap(), "{ broken");
+    }
+
+    #[test]
+    fn a_track_reported_in_parts_is_one_play() {
+        let mut stats = Stats::default();
+        let mut part = heard("aaaaaaaaaaa", "A", 40, "2026-10-17");
+        stats.add(&part).unwrap();
+        part.play = false;
+        stats.add(&part).unwrap();
+        assert_eq!(
+            stats.tracks["aaaaaaaaaaa"].counts,
+            Counts {
+                plays: 1,
+                seconds: 80
+            }
+        );
     }
 }

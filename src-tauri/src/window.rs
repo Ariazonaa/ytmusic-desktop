@@ -20,6 +20,8 @@ const LINUX_USER_AGENT: &str = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.
 // Development builds on Windows load the script from disk instead, see `dev_inject`.
 #[cfg(not(all(debug_assertions, windows)))]
 const INJECT_SCRIPT: &str = include_str!("../../dist-inject/inject.js");
+/// Runs in all frames, not only in the page itself.
+const NO_MICROPHONE_SCRIPT: &str = include_str!("../../src/inject/no-microphone.js");
 
 /// Whether the running browser draws on the GPU. This can differ from the
 /// setting, which only applies from the next start.
@@ -164,7 +166,9 @@ pub fn create_main_window(app: &AppHandle, hidden: bool, link: Option<Url>) -> t
             open_in_browser(&popup_app, &url);
         }
         NewWindowResponse::Deny
-    });
+    })
+    // Before the pages' own scripts, in every frame.
+    .initialization_script_for_all_frames(NO_MICROPHONE_SCRIPT);
     #[cfg(target_os = "linux")]
     let builder = builder.user_agent(LINUX_USER_AGENT);
     // A request to a security key ends with the page that made it: the page's
@@ -514,22 +518,32 @@ fn is_in_app_host(host: &str) -> bool {
         || GOOGLE_HOSTS.contains(&host)
         || host
             .strip_prefix("accounts.google.")
-            .is_some_and(is_country_suffix)
+            .is_some_and(|domain| GOOGLE_DOMAINS.contains(&domain))
 }
 
-/// Sign-in bounces through country domains such as `accounts.google.de` or
-/// `accounts.google.co.uk`. Accept those, but not `accounts.google.evil.com`.
-fn is_country_suffix(suffix: &str) -> bool {
-    let labels: Vec<&str> = suffix.split('.').collect();
-    let is_short_alpha = |label: &&str| {
-        (2..=3).contains(&label.len()) && label.bytes().all(|b| b.is_ascii_lowercase())
-    };
-    match labels.as_slice() {
-        [tld] => is_short_alpha(tld),
-        [second, tld] => is_short_alpha(second) && tld.len() == 2 && is_short_alpha(tld),
-        _ => false,
-    }
-}
+/// What follows `google.` in Google's own domains, from
+/// <https://www.google.com/supported_domains>. Sign-in bounces through country
+/// domains such as `accounts.google.de` or `accounts.google.co.uk`. A pattern
+/// would also let in `accounts.google.abc.de`, which whoever owns `abc.de` can set up.
+#[rustfmt::skip]
+const GOOGLE_DOMAINS: &[&str] = &[
+    "ad", "ae", "al", "am", "as", "at", "az", "ba", "be", "bf", "bg", "bi", "bj", "bs", "bt",
+    "by", "ca", "cat", "cd", "cf", "cg", "ch", "ci", "cl", "cm", "cn", "co.ao", "co.bw", "co.ck",
+    "co.cr", "co.id", "co.il", "co.in", "co.jp", "co.ke", "co.kr", "co.ls", "co.ma", "co.mz",
+    "co.nz", "co.th", "co.tz", "co.ug", "co.uk", "co.uz", "co.ve", "co.vi", "co.za", "co.zm",
+    "co.zw", "com", "com.af", "com.ag", "com.ar", "com.au", "com.bd", "com.bh", "com.bn",
+    "com.bo", "com.br", "com.bz", "com.co", "com.cu", "com.cy", "com.do", "com.ec", "com.eg",
+    "com.et", "com.fj", "com.gh", "com.gi", "com.gt", "com.hk", "com.jm", "com.kh", "com.kw",
+    "com.lb", "com.ly", "com.mm", "com.mt", "com.mx", "com.my", "com.na", "com.ng", "com.ni",
+    "com.np", "com.om", "com.pa", "com.pe", "com.pg", "com.ph", "com.pk", "com.pr", "com.py",
+    "com.qa", "com.sa", "com.sb", "com.sg", "com.sl", "com.sv", "com.tj", "com.tr", "com.tw",
+    "com.ua", "com.uy", "com.vc", "com.vn", "cv", "cz", "de", "dj", "dk", "dm", "dz", "ee", "es",
+    "fi", "fm", "fr", "ga", "ge", "gg", "gl", "gm", "gr", "gy", "hn", "hr", "ht", "hu", "ie",
+    "im", "iq", "is", "it", "je", "jo", "kg", "ki", "kz", "la", "li", "lk", "lt", "lu", "lv",
+    "md", "me", "mg", "mk", "ml", "mn", "mu", "mv", "mw", "ne", "nl", "no", "nr", "nu", "pl",
+    "pn", "ps", "pt", "ro", "rs", "ru", "rw", "sc", "se", "sh", "si", "sk", "sm", "sn", "so",
+    "sr", "st", "td", "tg", "tl", "tm", "tn", "to", "tt", "vu", "ws",
+];
 
 #[cfg(test)]
 mod tests {
@@ -624,6 +638,8 @@ mod tests {
             "https://accounts.google.com/ServiceLogin",
             "https://accounts.google.de/accounts/SetSID",
             "https://accounts.google.co.uk/accounts/SetSID",
+            "https://accounts.google.com.au/accounts/SetSID",
+            "https://accounts.google.cat/accounts/SetSID",
             "https://consent.google.com/ml",
             "about:blank",
         ] {
@@ -639,6 +655,10 @@ mod tests {
             "https://notyoutube.com/",
             "https://youtube.com.evil.example/",
             "https://accounts.google.evil.com/",
+            // Names anyone can register, in the shape of `co.uk` and `de`.
+            "https://accounts.google.qxz.cc/",
+            "https://accounts.google.ab.de/",
+            "https://accounts.google.zip/",
             "https://accounts.google.com.evil.example/",
         ] {
             assert_eq!(classify_str(url), Navigation::OpenExternally, "{url}");

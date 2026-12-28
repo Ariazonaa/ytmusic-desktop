@@ -11,7 +11,7 @@ import { showUpdateNotice } from "../core/injector/update-notice";
 import { createExternalPlugin } from "../core/plugin-manager/external";
 import { PluginManager } from "../core/plugin-manager/manager";
 import { AudioChain, engineAppliesElementVolume } from "../core/audio/chain";
-import { OutputSwitch, blockMicrophone } from "../core/audio/output-switch";
+import { OutputSwitch } from "../core/audio/output-switch";
 import { OutputDeviceWatcher } from "../core/audio/output-device";
 import { HealthReporter, PageCheck } from "../core/health";
 import { setLanguage } from "../core/i18n";
@@ -275,9 +275,6 @@ if (window.top === window && location.hostname === "accounts.google.com") {
 
 // The window also visits the Google sign-in pages; plugins only run on YouTube Music itself.
 if (window.top === window && location.hostname === "music.youtube.com") {
-  // Before the page's own scripts: it has no use for the microphone, also
-  // while it may list the sound devices.
-  blockMicrophone();
   window.__ytmDesktop = hooks;
   start().catch((error: unknown) => {
     log.error("[ytm-desktop] failed to start", error);

@@ -55,6 +55,50 @@ describe("SleepAtTrackEnd", () => {
     picked.dispatchEvent(new Event("playing"));
     expect(picked.pause).not.toHaveBeenCalled();
     expect(sleep.isArmed).toBe(true);
+    // Its listener outlives the test.
+    sleep.set(false);
+  });
+
+  /** The player as YouTube Music has it: it knows the track's own position and length. */
+  function player(id: string, position: number, length: number) {
+    document.querySelector("#movie_player")?.remove();
+    const element = Object.assign(document.createElement("div"), {
+      id: "movie_player",
+      getCurrentTime: () => position,
+      getVideoData: () => ({ video_id: id }),
+      getPlayerResponse: () => ({ videoDetails: { lengthSeconds: String(length) } }),
+    });
+    document.body.append(element);
+  }
+
+  it("goes by the track's position where the element's clock runs on over several tracks", () => {
+    const done = vi.fn();
+    const sleep = new SleepAtTrackEnd(done);
+    sleep.set(true);
+    // The second track: 200 s of the first one are on the element's clock.
+    const element = video(300, 640);
+    player("second", 100, 200);
+    element.dispatchEvent(new Event("timeupdate"));
+    expect(element.pause).not.toHaveBeenCalled();
+    player("second", 199, 200);
+    element.dispatchEvent(new Event("timeupdate"));
+    expect(element.pause).toHaveBeenCalledOnce();
+    expect(done).toHaveBeenCalledOnce();
+  });
+
+  it("stops the next track where the element plays on without an event", () => {
+    const sleep = new SleepAtTrackEnd(vi.fn());
+    sleep.set(true);
+    const element = video(395, 640);
+    player("first", 195, 200);
+    element.dispatchEvent(new Event("timeupdate"));
+    // Back to the start of the same track: the user's own doing.
+    player("first", 1, 200);
+    element.dispatchEvent(new Event("timeupdate"));
+    expect(element.pause).not.toHaveBeenCalled();
+    player("next", 0.2, 240);
+    element.dispatchEvent(new Event("timeupdate"));
+    expect(element.pause).toHaveBeenCalledOnce();
   });
 
   it("does nothing while off, or while the length is not known", () => {

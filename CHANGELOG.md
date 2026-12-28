@@ -4,6 +4,28 @@ What changed for someone using the app, newest first. The version is
 maintained in `package.json`; `npm version <new>` updates the Rust side and
 this file needs a new heading.
 
+## Unreleased
+
+- Windows: with a sound device chosen under "Output", no frame inside the page
+  can open the microphone either.
+- Only Google's own country domains count as its sign-in pages.
+- Sleep timer: "At the end of the track" no longer misses the end when tracks
+  run into each other.
+- `stats`: opening or refreshing the panel no longer counts a track twice or
+  not at all.
+- `skip-disliked`: no longer skips the track after a disliked one.
+- `playlist-tools`: titles that are all brackets, such as "(Intro)" and
+  "[Outro]", are not listed as the same track.
+- `now-playing`: the last track's cover goes away when the new one cannot be
+  loaded.
+- Themes and equalizer files: "Rock" and "Rock!" no longer replace each other,
+  and names in any script can be saved.
+- Windows: switching from the system's default to another device within
+  seconds keeps the sound there.
+- Windows: the taskbar buttons follow a change of the language at once.
+- A damaged `stats.json` is kept as `stats.json.bak`.
+- Removing a plugin no longer undoes a setting changed at the same moment.
+
 ## 0.12.2
 
 - Windows: "not available in your region" over a VPN, second case. Over some
