@@ -4,7 +4,7 @@ What changed for someone using the app, newest first. The version is
 maintained in `package.json`; `npm version <new>` updates the Rust side and
 this file needs a new heading.
 
-## Unreleased
+## 0.12.3
 
 - Windows: with a sound device chosen under "Output", no frame inside the page
   can open the microphone either.
