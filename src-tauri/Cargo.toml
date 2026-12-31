@@ -47,7 +47,7 @@ libc = "0.2"
 # of the system; it finds the keys through libudev.
 authenticator = { version = "0.5", default-features = false, features = ["crypto_rust"] }
 # Must match the version wry uses, see Cargo.lock.
-webkit2gtk = "2.0"
+webkit2gtk = "3"
 
 [target.'cfg(windows)'.dependencies]
 # Must match the versions Tauri itself uses, see Cargo.lock.
